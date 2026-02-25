@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="playground-aspire.ApiService/playground-aspire.ApiService.csproj" />
+  <Project Path="playground-aspire.AppHost/playground-aspire.AppHost.csproj" />
+  <Project Path="playground-aspire.ServiceDefaults/playground-aspire.ServiceDefaults.csproj" />
+  <Project Path="playground-aspire.Web/playground-aspire.Web.csproj" />
+</Solution>
