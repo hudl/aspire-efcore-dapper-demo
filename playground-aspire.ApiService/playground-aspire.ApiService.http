@@ -1,6 +1,50 @@
 @ApiService_HostAddress = http://localhost:5544
 
+### Baseline
+
 GET {{ApiService_HostAddress}}/weatherforecast/
 Accept: application/json
 
 ###
+
+### Dapper raw SQL mapping
+GET {{ApiService_HostAddress}}/api/dapper-demo/raw-sql?minTemperatureC=0&take=5
+Accept: application/json
+
+###
+
+### EF Core raw SQL mapping (SqlQueryRaw<T>)
+GET {{ApiService_HostAddress}}/api/efcore-demo/raw-sql?minTemperatureC=0&take=5
+Accept: application/json
+
+###
+
+### EF Core AsNoTracking read path
+GET {{ApiService_HostAddress}}/api/efcore-demo/as-no-tracking?minTemperatureC=0&take=5
+Accept: application/json
+
+###
+
+### Dapper atomic update (no read-before-write)
+PUT {{ApiService_HostAddress}}/api/dapper-demo/1/summary
+Content-Type: application/json
+
+{
+	"summary": "Updated by Dapper"
+}
+
+###
+
+### EF Core atomic update via ExecuteUpdateAsync (no read-before-write)
+PUT {{ApiService_HostAddress}}/api/efcore-demo/1/summary
+Content-Type: application/json
+
+{
+	"summary": "Updated by EF Core"
+}
+
+###
+
+### Existing parity endpoint
+GET {{ApiService_HostAddress}}/db/parity?minTemperatureC=0&take=5
+Accept: application/json

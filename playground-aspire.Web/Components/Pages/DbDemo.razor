@@ -1,0 +1,245 @@
+@page "/db-demo"
+@rendermode InteractiveServer
+@inject WeatherApiClient ApiClient
+
+<PageTitle>DB Demo</PageTitle>
+
+<h1>Dapper vs EF Core Demo</h1>
+
+<p>Visual comparison of raw SQL mapping, EF Core AsNoTracking reads, and atomic updates without read-before-write.</p>
+
+<div class="mb-3 d-flex gap-3 align-items-end flex-wrap">
+    <div>
+        <label for="min-temp" class="form-label">Min Temp (C)</label>
+        <input id="min-temp" class="form-control" type="number" @bind="minTemperatureC" />
+    </div>
+    <div>
+        <label for="take" class="form-label">Take</label>
+        <input id="take" class="form-control" type="number" min="1" max="100" @bind="take" />
+    </div>
+    <button class="btn btn-primary" @onclick="ReloadAsync">Reload</button>
+</div>
+
+@if (!string.IsNullOrWhiteSpace(statusMessage))
+{
+    <p><em>@statusMessage</em></p>
+}
+
+<div class="mb-4">
+    <h4>Insert Reading</h4>
+    <div class="d-flex gap-3 align-items-end flex-wrap">
+        <div>
+            <label for="insert-date" class="form-label">Date</label>
+            <input id="insert-date" class="form-control" type="date" @bind="insertDate" />
+        </div>
+        <div>
+            <label for="insert-temp" class="form-label">Temp (C)</label>
+            <input id="insert-temp" class="form-control" type="number" @bind="insertTemperatureC" />
+        </div>
+        <div>
+            <label for="insert-summary" class="form-label">Summary</label>
+            <input id="insert-summary" class="form-control" @bind="insertSummary" />
+        </div>
+        <button class="btn btn-outline-secondary" @onclick="InsertWithDapperAsync">Insert via Dapper</button>
+        <button class="btn btn-outline-secondary" @onclick="InsertWithEfCoreAsync">Insert via EF Core</button>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(insertResult))
+    {
+        <p class="mt-2"><strong>@insertResult</strong></p>
+    }
+</div>
+
+<div class="mb-4">
+    <h4>Atomic Update</h4>
+    <div class="d-flex gap-3 align-items-end flex-wrap">
+        <div>
+            <label for="update-id" class="form-label">Row Id</label>
+            <input id="update-id" class="form-control" type="number" min="1" @bind="updateId" />
+        </div>
+        <div>
+            <label for="summary" class="form-label">Summary</label>
+            <input id="summary" class="form-control" @bind="updateSummary" />
+        </div>
+        <button class="btn btn-outline-secondary" @onclick="UpdateWithDapperAsync">Update via Dapper</button>
+        <button class="btn btn-outline-secondary" @onclick="UpdateWithEfCoreAsync">Update via EF Core</button>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(updateResult))
+    {
+        <p class="mt-2"><strong>@updateResult</strong></p>
+    }
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <h4>Dapper Raw SQL</h4>
+        @if (dapperRows.Count == 0)
+        {
+            <p><em>No data.</em></p>
+        }
+        else
+        {
+            <table class="table table-sm">
+                <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Date</th>
+                    <th>Temp C</th>
+                    <th>Summary</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in dapperRows)
+                {
+                    <tr>
+                        <td>@row.Id</td>
+                        <td>@row.RecordedOn.ToShortDateString()</td>
+                        <td>@row.TemperatureC</td>
+                        <td>@row.Summary</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+
+    <div class="col-md-6">
+        <h4>EF Core Raw SQL (SqlQueryRaw)</h4>
+        @if (efRawRows.Count == 0)
+        {
+            <p><em>No data.</em></p>
+        }
+        else
+        {
+            <table class="table table-sm">
+                <thead>
+                <tr>
+                    <th>Id</th>
+                    <th>Date</th>
+                    <th>Temp C</th>
+                    <th>Summary</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (var row in efRawRows)
+                {
+                    <tr>
+                        <td>@row.Id</td>
+                        <td>@row.RecordedOn.ToShortDateString()</td>
+                        <td>@row.TemperatureC</td>
+                        <td>@row.Summary</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>
+
+<div class="mt-4">
+    <h4>EF Core AsNoTracking</h4>
+    @if (efNoTrackingRows.Count == 0)
+    {
+        <p><em>No data.</em></p>
+    }
+    else
+    {
+        <table class="table table-sm">
+            <thead>
+            <tr>
+                <th>Id</th>
+                <th>Date</th>
+                <th>Temp C</th>
+                <th>Summary</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (var row in efNoTrackingRows)
+            {
+                <tr>
+                    <td>@row.Id</td>
+                    <td>@row.RecordedOn.ToShortDateString()</td>
+                    <td>@row.TemperatureC</td>
+                    <td>@row.Summary</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+</div>
+
+@code {
+    private int minTemperatureC;
+    private int take = 5;
+
+    private DateOnly insertDate = DateOnly.FromDateTime(DateTime.Today);
+    private int insertTemperatureC;
+    private string insertSummary = "New reading";
+    private string? insertResult;
+
+    private int updateId = 1;
+    private string updateSummary = "Updated from UI";
+
+    private string? statusMessage;
+    private string? updateResult;
+
+    private List<WeatherSqlRow> dapperRows = [];
+    private List<WeatherSqlRow> efRawRows = [];
+    private List<WeatherSqlRow> efNoTrackingRows = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await ReloadAsync();
+    }
+
+    private async Task ReloadAsync()
+    {
+        statusMessage = "Loading results...";
+
+        dapperRows = (await ApiClient.GetDapperRawSqlAsync(minTemperatureC, take)).ToList();
+        efRawRows = (await ApiClient.GetEfRawSqlAsync(minTemperatureC, take)).ToList();
+        efNoTrackingRows = (await ApiClient.GetEfAsNoTrackingAsync(minTemperatureC, take)).ToList();
+
+        var parity = dapperRows.Count == efRawRows.Count &&
+                     dapperRows.Zip(efRawRows).All(pair =>
+                         pair.First.Id == pair.Second.Id &&
+                         pair.First.RecordedOn == pair.Second.RecordedOn &&
+                         pair.First.TemperatureC == pair.Second.TemperatureC &&
+                         pair.First.Summary == pair.Second.Summary);
+
+        statusMessage = parity
+            ? "Dapper raw SQL and EF Core SqlQueryRaw results are identical."
+            : "Result mismatch detected between Dapper and EF Core raw SQL.";
+    }
+
+    private async Task InsertWithDapperAsync()
+    {
+        var row = await ApiClient.InsertWithDapperAsync(insertDate, insertTemperatureC, insertSummary);
+        insertResult = row is null
+            ? "Dapper insert failed."
+            : $"Dapper insert -> Id: {row.Id}, Date: {row.RecordedOn.ToShortDateString()}, Temp: {row.TemperatureC}°C, Summary: {row.Summary}";
+        await ReloadAsync();
+    }
+
+    private async Task InsertWithEfCoreAsync()
+    {
+        var row = await ApiClient.InsertWithEfCoreAsync(insertDate, insertTemperatureC, insertSummary);
+        insertResult = row is null
+            ? "EF Core insert failed."
+            : $"EF Core insert -> Id: {row.Id}, Date: {row.RecordedOn.ToShortDateString()}, Temp: {row.TemperatureC}°C, Summary: {row.Summary}";
+        await ReloadAsync();
+    }
+
+    private async Task UpdateWithDapperAsync()
+    {
+        var result = await ApiClient.UpdateSummaryWithDapperAsync(updateId, updateSummary);
+        updateResult = $"Dapper update -> Updated: {result?.Updated}, RowsAffected: {result?.RowsAffected}";
+        await ReloadAsync();
+    }
+
+    private async Task UpdateWithEfCoreAsync()
+    {
+        var result = await ApiClient.UpdateSummaryWithEfCoreAsync(updateId, updateSummary);
+        updateResult = $"EF Core update -> Updated: {result?.Updated}, RowsAffected: {result?.RowsAffected}";
+        await ReloadAsync();
+    }
+}

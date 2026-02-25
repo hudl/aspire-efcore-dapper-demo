@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.0.2">
+<Project Sdk="Aspire.AppHost.Sdk/13.1.1">
 
     <PropertyGroup>
         <OutputType>Exe</OutputType>
@@ -6,15 +6,17 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <UserSecretsId>d3442f2d-70fe-4b1c-bf7c-0769f4d4b6a4</UserSecretsId>
+        <NoWarn>$(NoWarn);ASPIRECERTIFICATES001</NoWarn>
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\playground-aspire.ApiService\playground-aspire.ApiService.csproj"/>
-        <ProjectReference Include="..\playground-aspire.Web\playground-aspire.Web.csproj"/>
+        <ProjectReference Include="..\playground-aspire.ApiService\playground-aspire.ApiService.csproj" />
+        <ProjectReference Include="..\playground-aspire.Web\playground-aspire.Web.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Aspire.Hosting.Redis" Version="13.0.2"/>
+        <PackageReference Include="Aspire.Hosting.PostgreSQL" Version="13.1.1" />
+        <PackageReference Include="Aspire.Hosting.Redis" Version="13.1.1" />
     </ItemGroup>
 
 </Project>

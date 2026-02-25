@@ -3,3 +3,24 @@ obj/
 /packages/
 riderModule.iml
 /_ReSharper.Caches/
+
+# Rider / JetBrains
+.idea/**/workspace.xml
+.idea/**/dataSources.xml
+.idea/**/dataSources.local.xml
+.idea/**/dataSources/
+.idea/**/data_source_mapping.xml
+.idea/**/sqldialects.xml
+.idea/**/dynamic.xml
+.idea/**/uiDesigner.xml
+.idea/**/gradle.xml
+.idea/**/libraries
+
+# VS Code
+.vscode/
+
+# Aspire
+.aspire/
+
+# Rider user settings
+*.DotSettings.user
